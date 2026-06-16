@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Island Park Trip Board</title>
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2428;
+      --muted: #667178;
+      --line: #d8ddd7;
+      --paper: #f7f6ef;
+      --panel: #ffffff;
+      --green: #2f6f5e;
+      --blue: #245d7a;
+      --red: #9b3f35;
+      --gold: #b9852d;
+      --shadow: 0 14px 30px rgba(29, 36, 40, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    a { color: inherit; }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(420px, 1fr) minmax(280px, 34vw);
+    }
+
+    .sidebar {
+      min-width: 0;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      max-height: 100vh;
+      overflow: auto;
+    }
+
+    .mast {
+      padding: 24px 24px 18px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(120deg, rgba(47,111,94,0.12), rgba(185,133,45,0.09)),
+        var(--panel);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--green);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+      line-height: 1.02;
+      font-weight: 850;
+    }
+
+    .sub {
+      margin: 12px 0 0;
+      max-width: 56ch;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.96rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(255,255,255,0.76);
+      min-width: 0;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.28rem;
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .controls {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 10px;
+      background: #fbfbf8;
+    }
+
+    .search {
+      position: relative;
+    }
+
+    .search input,
+    .controls select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 0.86rem;
+    }
+
+    .chip.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .results-pane {
+      min-width: 0;
+      max-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: #fbfbf8;
+      border-right: 1px solid var(--line);
+    }
+
+    .results-head {
+      border-bottom: 1px solid var(--line);
+      padding: 16px;
+      background: var(--panel);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .results-head h2 {
+      margin: 0 0 4px;
+      font-size: 1.14rem;
+      line-height: 1.2;
+    }
+
+    .results-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+
+    .secondary {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .list {
+      overflow: auto;
+      padding: 16px;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .category-pane {
+      padding: 14px 16px 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .category-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+      box-shadow: 0 8px 20px rgba(29, 36, 40, 0.05);
+    }
+
+    .category-card.active {
+      border-color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    .category-card button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .category-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .category-head h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.2;
+    }
+
+    .category-count {
+      border-radius: 999px;
+      padding: 5px 8px;
+      background: #fbfbf8;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .category-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+
+    .category-items {
+      list-style: none;
+      padding: 0;
+      margin-top: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .category-items li {
+      color: #344047;
+      font-size: 0.78rem;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .category-items li::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin: 0 7px 2px 0;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(29, 36, 40, 0.06);
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .card:hover,
+    .card.active {
+      transform: translateY(-1px);
+      border-color: rgba(47,111,94,0.65);
+      box-shadow: var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      line-height: 1.2;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      color: #fff;
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: var(--green);
+      white-space: nowrap;
+    }
+
+    .badge.food { background: var(--red); }
+    .badge.yellowstone { background: var(--blue); }
+    .badge.nightlife, .badge.event { background: var(--blue); }
+    .badge.shopping { background: var(--gold); }
+    .badge.adventure { background: #5d4f8f; }
+    .badge.rainy-day { background: #607079; }
+    .badge.history { background: #6d5847; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 10px 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 8px;
+      background: #fbfbf8;
+    }
+
+    .why {
+      margin: 0 0 10px;
+      color: #344047;
+      line-height: 1.42;
+      font-size: 0.92rem;
+    }
+
+    .tip {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 0.84rem;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .linkbtn {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      text-decoration: none;
+    }
+
+    .linkbtn:hover { border-color: var(--green); }
+
+    .linkbtn.website {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .map-wrap {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      min-height: 560px;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      background: #dfe7df;
+    }
+
+    #map {
+      width: 100%;
+      min-height: 0;
+      z-index: 1;
+    }
+
+    .map-panel {
+      border-top: 1px solid var(--line);
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(10px);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .map-panel h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+    }
+
+    .map-panel p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .primary {
+      border: 0;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 128px;
+      text-decoration: none;
+    }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      background: #fff;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .note {
+      padding: 10px 16px 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        max-height: none;
+        border-right: 0;
+      }
+
+      .results-pane {
+        max-height: none;
+        border-right: 0;
+      }
+
+      .map-wrap {
+        position: relative;
+        height: 48vh;
+        min-height: 420px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .mast { padding: 20px 16px 14px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .filter-row { grid-template-columns: 1fr; }
+      .results-head { grid-template-columns: 1fr; }
+      .map-panel { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+      .secondary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="sidebar" aria-label="Trip options">
+      <header class="mast">
+        <p class="eyebrow">Island Park, Idaho trip board</p>
+        <h1>Browse the best things to do within a 2-3 hour drive</h1>
+        <p class="sub">Built for June 15-20, 2026. Distances are approximate from central Island Park, ID and can vary a lot depending on where you are staying along the 33-mile Island Park corridor, Yellowstone traffic, construction, and wildlife delays.</p>
+        <div class="stats" aria-label="Trip stats">
+          <div class="stat"><strong id="totalCount">0</strong><span>options</span></div>
+          <div class="stat"><strong id="shownCount">0</strong><span>showing</span></div>
+          <div class="stat"><strong>9</strong><span>types</span></div>
+        </div>
+      </header>
+
+      <div class="controls">
+        <div class="search">
+          <input id="searchInput" type="search" placeholder="Search food, rodeo, waterfalls, shopping..." aria-label="Search options" />
+        </div>
+        <div class="filter-row">
+          <select id="categorySelect" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
+          <select id="sortSelect" aria-label="Sort options">
+            <option value="distance">Sort by distance</option>
+            <option value="rating">Sort by priority</option>
+            <option value="time">Sort by drive time</option>
+          </select>
+        </div>
+        <div class="chips" id="chips" aria-label="Quick filters"></div>
+      </div>
+      <p class="note">Quick filters are practical trip modes. "Date-confirmed" means I found a schedule or open-season signal for your exact week; still verify same-day hours before driving.</p>
+      <div class="category-pane" id="categoryPane" aria-label="Categories"></div>
+    </section>
+
+    <section class="results-pane" aria-label="Attraction list">
+      <header class="results-head">
+        <div>
+          <h2 id="resultsTitle">All options</h2>
+          <p id="resultsText">Select a category on the left to see just those attractions here and on the map.</p>
+        </div>
+        <button class="secondary" id="clearCategoryBtn" type="button">
+          <i data-lucide="rotate-ccw"></i>
+          All options
+        </button>
+      </header>
+      <div class="list" id="list"></div>
+    </section>
+
+    <section class="map-wrap" aria-label="Map">
+      <div id="map" role="application" aria-label="Interactive map of trip options"></div>
+      <aside class="map-panel" id="mapPanel">
+        <div>
+          <h3 id="selectedTitle">Pick a place from the list or map</h3>
+          <p id="selectedText">Pins are colored by category. Use the filters to narrow the map to food, nightlife, outdoor stops, shopping, events, and rainy-day backups.</p>
+        </div>
+        <a class="primary" id="directionsBtn" href="https://www.google.com/maps/dir/?api=1&origin=Island%20Park%2C%20ID" target="_blank" rel="noreferrer">
+          <i data-lucide="navigation"></i>
+          Directions
+        </a>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    const BASE = { name: "Island Park, ID", lat: 44.499, lng: -111.338 };
+
+    const sources = {
+      yellRoads: "https://www.nps.gov/yell/planyourvisit/parkroads.htm",
+      yellPlaces: "https://www.nps.gov/yell/planyourvisit/placestogo.htm",
+      bigSprings: "https://visitidaho.org/things-to-do/natural-attractions/big-springs/",
+      mesaFalls: "https://visitidaho.org/things-to-do/road-trips/mesa-falls-scenic-byway/",
+      harriman: "https://parksandrecreation.idaho.gov/parks/harriman/",
+      grizzly: "https://www.grizzlydiscoveryctr.org/",
+      jhRodeo: "https://jhrodeo.com/",
+      playmill: "https://www.playmill.com/whats-playing",
+      jhmr: "https://www.jacksonhole.com/summer-activities",
+      vogue: "https://www.vogue.com/article/an-all-seasons-guide-to-jackson-wyoming",
+      foodWine: "https://www.foodandwine.com/travel/united-states/jackson-wyoming-travel-restaurant-guide",
+      ddd: "https://en.wikipedia.org/wiki/List_of_Diners%2C_Drive-Ins_and_Dives_episodes",
+      nora: "https://en.wikipedia.org/wiki/Nora%27s_Fish_Creek_Inn",
+      teton: "https://www.nps.gov/grte/planyourvisit/things2do.htm",
+      eagle: "https://en.wikipedia.org/wiki/Eagle%27s_Store",
+      virginia: "https://virginiacitymt.com/",
+      bearWorld: "https://yellowstonebearworld.com/",
+      craters: "https://www.nps.gov/crmo/planyourvisit/index.htm"
+    };
+
+    const attractionLinks = {
+      "big-springs": sources.bigSprings,
+      "mesa-falls": sources.mesaFalls,
+      "harriman": sources.harriman,
+      "henrys-lake": "https://parksandrecreation.idaho.gov/parks/henrys-lake/",
+      "sawtell": "https://visitidaho.org/places-to-go/cities/island-park/",
+      "quake-lake": "https://www.fs.usda.gov/recarea/custergallatin/recarea/?recid=60895",
+      "west-yellowstone": "https://destinationyellowstone.com/",
+      "eagles": sources.eagle,
+      "gwdc": sources.grizzly,
+      "yellowstone-imax": "https://yellowstonegiantscreen.com/",
+      "aerial-adventures": "https://yellowstoneaerialadventures.com/",
+      "firehole-bbq": "https://www.fireholebbqco.com/",
+      "wild-west-pizza": "https://wildwestpizzeria.com/",
+      "madison-crossing": "https://madisoncrossinglounge.com/",
+      "playmill": "https://www.playmill.com/",
+      "ponds-lodge": "https://pondslodge.com/",
+      "trouthunter": "https://www.trouthunt.com/",
+      "old-faithful": sources.yellPlaces,
+      "grand-prismatic": sources.yellPlaces,
+      "norris": sources.yellPlaces,
+      "yellowstone-canyon": sources.yellPlaces,
+      "lamar": sources.yellPlaces,
+      "jenny-lake": sources.teton,
+      "mormon-row": sources.teton,
+      "jackson-square": "https://www.jacksonholechamber.com/",
+      "new-west-knifeworks": "https://www.newwestknifeworks.com/",
+      "wildlife-art": "https://www.wildlifeart.org/",
+      "jhmr": sources.jhmr,
+      "mangy-moose": "https://www.mangymoose.com/",
+      "jh-rodeo": sources.jhRodeo,
+      "million-dollar": "https://milliondollarcowboybar.com/",
+      "silver-dollar": "https://www.worthotel.com/dining/silver-dollar-bar",
+      "noras": "https://www.norasfishcreekinn.com/",
+      "pinky-gs": "https://pinkygs.com/",
+      "sidewinders": "https://www.jacksonholechamber.com/listing/sidewinders-american-grill/1130/",
+      "picas": sources.ddd,
+      "persephone": "https://persephonebakery.com/",
+      "bin22": "https://www.bin22jacksonhole.com/",
+      "snake-river-grill": "https://www.snakerivergrill.com/",
+      "grand-targhee": "https://www.grandtarghee.com/",
+      "spud-drive-in": "https://spuddrivein.com/",
+      "victor-emporium": "https://visittetonvalley.com/",
+      "music-on-main": "https://www.tetonvalleyfoundation.org/music-on-main",
+      "bear-world": sources.bearWorld,
+      "heise": "https://heisehotsprings.net/",
+      "museum-idaho": "https://museumofidaho.org/",
+      "idaho-falls-riverwalk": "https://www.visitidahofalls.com/",
+      "craters": sources.craters,
+      "virginia-city": sources.virginia,
+      "bale-of-hay": sources.virginia
+    };
+
+    const options = [
+      {
+        id: "big-springs", name: "Big Springs + Johnny Sack Cabin", category: "Nature", town: "Island Park, ID",
+        lat: 44.5007, lng: -111.2566, driveMiles: 8, driveMin: 15, priority: 10,
+        tags: ["close", "scenic", "easy", "rainy"],
+        why: "Clear spring water, huge trout viewing, wildlife, a short accessible trail, and the hand-built Johnny Sack cabin in one easy local stop.",
+        tip: "Insider pattern: this is the low-effort reset when Yellowstone traffic is wearing everyone down. Pair it with dinner in Island Park.",
+        sources: [["Visit Idaho", sources.bigSprings]]
+      },
+      {
+        id: "mesa-falls", name: "Upper and Lower Mesa Falls", category: "Nature", town: "Ashton / Island Park, ID",
+        lat: 44.1835, lng: -111.3301, driveMiles: 28, driveMin: 45, priority: 10,
+        tags: ["close", "scenic", "easy", "waterfall"],
+        why: "The best close scenic payoff: a 114-foot Upper Mesa Falls overlook, Lower Mesa Falls view, forested byway driving, and minimal planning.",
+        tip: "Go morning or late afternoon for better light and fewer people. This combines naturally with Harriman or Ashton.",
+        sources: [["Visit Idaho", sources.mesaFalls]]
+      },
+      {
+        id: "harriman", name: "Harriman State Park", category: "Nature", town: "Island Park, ID",
+        lat: 44.3404, lng: -111.4616, driveMiles: 20, driveMin: 25, priority: 9,
+        tags: ["close", "scenic", "wildlife", "walk"],
+        why: "Quiet Henrys Fork meadows, wildlife, ranch history, and easy trails without a full national-park traffic commitment.",
+        tip: "Check trail closures and dog rules. Mid-June can include seasonal wildlife protections.",
+        sources: [["Idaho Parks", sources.harriman]]
+      },
+      {
+        id: "henrys-lake", name: "Henrys Lake State Park", category: "Nature", town: "Island Park, ID",
+        lat: 44.6265, lng: -111.3582, driveMiles: 17, driveMin: 25, priority: 7,
+        tags: ["close", "lake", "fishing", "easy"],
+        why: "A relaxed lake stop north of Island Park with mountain views, fishing energy, and picnic potential.",
+        tip: "Best as a short add-on, not a full-day anchor unless fishing is the point.",
+        sources: [["Idaho Parks", "https://parksandrecreation.idaho.gov/parks/henrys-lake/"]]
+      },
+      {
+        id: "sawtell", name: "Sawtell Peak Drive", category: "Nature", town: "Island Park, ID",
+        lat: 44.5584, lng: -111.4466, driveMiles: 24, driveMin: 55, priority: 8,
+        tags: ["close", "scenic", "adventure"],
+        why: "A high-view drive above Island Park with broad looks over Henrys Lake, the caldera, and surrounding mountains.",
+        tip: "Road condition matters. Skip it if storms, mud, or lingering snow make the road questionable.",
+        sources: [["Visit Idaho Island Park area", "https://visitidaho.org/places-to-go/cities/island-park/"]]
+      },
+      {
+        id: "quake-lake", name: "Earthquake Lake Visitor Center", category: "History", town: "Cameron, MT",
+        lat: 44.8297, lng: -111.4244, driveMiles: 48, driveMin: 60, priority: 8,
+        tags: ["history", "scenic", "easy"],
+        why: "A dramatic geologic-history stop about the 1959 Hebgen Lake earthquake and landslide, with big canyon views.",
+        tip: "Works well with a West Yellowstone or Hebgen Lake loop.",
+        sources: [["US Forest Service", "https://www.fs.usda.gov/recarea/custergallatin/recarea/?recid=60895"]]
+      },
+      {
+        id: "west-yellowstone", name: "West Yellowstone Walkaround", category: "Shopping", town: "West Yellowstone, MT",
+        lat: 44.6621, lng: -111.1041, driveMiles: 30, driveMin: 35, priority: 8,
+        tags: ["shopping", "food", "night", "easy"],
+        why: "The easiest town night: restaurants, souvenir stores, outfitters, ice cream, bars, museum stops, and Yellowstone-adjacent people-watching.",
+        tip: "Use it after exiting Yellowstone instead of driving straight back to the cabin hungry.",
+        sources: [["Destination Yellowstone", "https://destinationyellowstone.com/"]]
+      },
+      {
+        id: "eagles", name: "Eagle's Store", category: "Shopping", town: "West Yellowstone, MT",
+        lat: 44.6608, lng: -111.1019, driveMiles: 30, driveMin: 35, priority: 8,
+        tags: ["shopping", "history", "easy"],
+        why: "Historic rustic general store near the West Entrance, with Yellowstone gear, gifts, and old-road-trip atmosphere.",
+        tip: "This is the shopping stop with the most local history, not just another souvenir room.",
+        sources: [["History", sources.eagle]]
+      },
+      {
+        id: "gwdc", name: "Grizzly & Wolf Discovery Center", category: "Rainy Day", town: "West Yellowstone, MT",
+        lat: 44.6577, lng: -111.0981, driveMiles: 31, driveMin: 36, priority: 9,
+        tags: ["rainy", "wildlife", "kids", "easy"],
+        why: "Reliable wildlife viewing, rescued bears and wolves, indoor/outdoor exhibits, and tickets that are good for two consecutive days.",
+        tip: "Great backup if weather turns or Yellowstone wildlife sightings are slow.",
+        sources: [["Official site", sources.grizzly]]
+      },
+      {
+        id: "yellowstone-imax", name: "Yellowstone Giant Screen Theatre", category: "Rainy Day", town: "West Yellowstone, MT",
+        lat: 44.6575, lng: -111.0992, driveMiles: 31, driveMin: 36, priority: 6,
+        tags: ["rainy", "night", "easy"],
+        why: "A simple indoor Yellowstone-themed evening or weather backup next to the West Yellowstone attraction cluster.",
+        tip: "Best when you want something after dinner but do not want a long drive.",
+        sources: [["Theatre", "https://yellowstonegiantscreen.com/"]]
+      },
+      {
+        id: "aerial-adventures", name: "Yellowstone Aerial Adventures", category: "Adventure", town: "West Yellowstone, MT",
+        lat: 44.6571, lng: -111.0966, driveMiles: 31, driveMin: 36, priority: 7,
+        tags: ["adventure", "kids", "easy"],
+        why: "Ropes-course style climbing and zipline-style elements right in West Yellowstone, good for burning energy outside the park.",
+        tip: "Call ahead for weather and age/weight requirements before promising it to kids.",
+        sources: [["Official site", "https://yellowstoneaerialadventures.com/"]]
+      },
+      {
+        id: "firehole-bbq", name: "Firehole BBQ Co.", category: "Food", town: "West Yellowstone, MT",
+        lat: 44.6624, lng: -111.1037, driveMiles: 30, driveMin: 35, priority: 8,
+        tags: ["food", "casual", "easy"],
+        why: "A popular West Yellowstone barbecue stop for smoked meats after a park day.",
+        tip: "Go early if you care about choice. Barbecue places near parks can sell through favorites.",
+        sources: [["Local listing", "https://destinationyellowstone.com/places/firehole-bbq-co/"]]
+      },
+      {
+        id: "wild-west-pizza", name: "Wild West Pizzeria & Saloon", category: "Nightlife", town: "West Yellowstone, MT",
+        lat: 44.6619, lng: -111.1052, driveMiles: 30, driveMin: 35, priority: 8,
+        tags: ["food", "night", "casual", "easy"],
+        why: "A useful all-ages dinner stop with saloon energy, pizza, beer, and an easy walkable location.",
+        tip: "This is the safer group pick when nobody wants to negotiate a fancy dinner.",
+        sources: [["Official site", "https://wildwestpizzeria.com/"]]
+      },
+      {
+        id: "madison-crossing", name: "Madison Crossing Lounge", category: "Food", town: "West Yellowstone, MT",
+        lat: 44.6608, lng: -111.1044, driveMiles: 30, driveMin: 35, priority: 7,
+        tags: ["food", "night", "date"],
+        why: "A more polished West Yellowstone dinner option in a historic schoolhouse building.",
+        tip: "Better for a sit-down meal than a fast refuel. Check reservations or waits.",
+        sources: [["Official site", "https://madisoncrossinglounge.com/"]]
+      },
+      {
+        id: "playmill", name: "The Playmill Theatre", category: "Event", town: "Island Park, ID",
+        lat: 44.4943, lng: -111.3353, driveMiles: 3, driveMin: 7, priority: 10,
+        tags: ["date-confirmed", "night", "theater", "close", "kids"],
+        why: "The closest legit night activity. Summer 2026 lineup lists Frozen, Les Miserables, and Newsies, plus an on-site steakhouse, ice cream, and gift shop.",
+        tip: "Call or check tickets for the exact performance on the night you want. This is the easiest win near the cabin.",
+        sources: [["Playmill", sources.playmill]]
+      },
+      {
+        id: "ponds-lodge", name: "Pond's Lodge", category: "Food", town: "Island Park, ID",
+        lat: 44.4093, lng: -111.4078, driveMiles: 11, driveMin: 17, priority: 7,
+        tags: ["food", "night", "close", "casual"],
+        why: "Classic Island Park lodge restaurant and bar energy for a close-to-home dinner.",
+        tip: "Good fallback when you do not want to drive to West Yellowstone or Jackson.",
+        sources: [["Official site", "https://pondslodge.com/"]]
+      },
+      {
+        id: "trouthunter", name: "TroutHunter Bar & Grill", category: "Food", town: "Last Chance, ID",
+        lat: 44.4202, lng: -111.3931, driveMiles: 9, driveMin: 15, priority: 8,
+        tags: ["food", "close", "river", "casual"],
+        why: "A Henrys Fork fly-fishing institution with riverside lodge atmosphere and a strong local identity.",
+        tip: "Best Island Park meal if your group likes river scenery and fishing-town character.",
+        sources: [["Official site", "https://www.trouthunt.com/"]]
+      },
+      {
+        id: "old-faithful", name: "Old Faithful + Old Faithful Inn", category: "Yellowstone", town: "Yellowstone National Park",
+        lat: 44.4605, lng: -110.8281, driveMiles: 62, driveMin: 100, priority: 10,
+        tags: ["yellowstone", "scenic", "classic", "date-confirmed"],
+        why: "The essential Yellowstone stop from the West Entrance: geyser viewing plus the iconic lodge lobby.",
+        tip: "Leave early. West Entrance, Madison, and geyser basin parking can stack up fast.",
+        sources: [["NPS places", sources.yellPlaces], ["Road status", sources.yellRoads]]
+      },
+      {
+        id: "grand-prismatic", name: "Grand Prismatic Spring / Midway Geyser Basin", category: "Yellowstone", town: "Yellowstone National Park",
+        lat: 44.5250, lng: -110.8382, driveMiles: 55, driveMin: 90, priority: 10,
+        tags: ["yellowstone", "scenic", "classic"],
+        why: "One of Yellowstone's most famous views. The boardwalk is easy, and the overlook adds the postcard angle.",
+        tip: "If it is cold, steam can hide the colors. Midday can be better for color, early can be better for parking.",
+        sources: [["NPS places", sources.yellPlaces]]
+      },
+      {
+        id: "norris", name: "Norris Geyser Basin", category: "Yellowstone", town: "Yellowstone National Park",
+        lat: 44.7263, lng: -110.7040, driveMiles: 64, driveMin: 105, priority: 8,
+        tags: ["yellowstone", "scenic", "geology"],
+        why: "A wilder, acidic, steaming geyser basin that feels different from Old Faithful and Grand Prismatic.",
+        tip: "Pair with Grand Canyon of the Yellowstone if you are already committing to a longer park day.",
+        sources: [["NPS places", sources.yellPlaces]]
+      },
+      {
+        id: "yellowstone-canyon", name: "Grand Canyon of the Yellowstone", category: "Yellowstone", town: "Yellowstone National Park",
+        lat: 44.7206, lng: -110.4870, driveMiles: 87, driveMin: 145, priority: 10,
+        tags: ["yellowstone", "waterfall", "scenic", "long"],
+        why: "Huge canyon walls, Lower Falls, viewpoints, and the most dramatic single landscape in the park.",
+        tip: "This is worth the drive, but it is not a casual add-on from Island Park. Start early.",
+        sources: [["NPS places", sources.yellPlaces]]
+      },
+      {
+        id: "lamar", name: "Lamar Valley Wildlife Drive", category: "Yellowstone", town: "Yellowstone National Park",
+        lat: 44.9165, lng: -110.3080, driveMiles: 120, driveMin: 190, priority: 8,
+        tags: ["yellowstone", "wildlife", "long"],
+        why: "The famous wildlife valley: bison, wolves, bears, and wide open Yellowstone scenery.",
+        tip: "This is best at dawn or evening, which makes it a very long day from Island Park.",
+        sources: [["NPS places", sources.yellPlaces], ["Road status", sources.yellRoads]]
+      },
+      {
+        id: "jenny-lake", name: "Jenny Lake + Hidden Falls", category: "Nature", town: "Grand Teton National Park",
+        lat: 43.7540, lng: -110.7247, driveMiles: 102, driveMin: 155, priority: 10,
+        tags: ["scenic", "hike", "long", "classic"],
+        why: "The most classic Grand Teton day: lake views, boat shuttle possibility, Hidden Falls, Inspiration Point, and big Teton scenery.",
+        tip: "Parking is the game. Go early or expect to circle. Check Grand Teton construction updates.",
+        sources: [["Grand Teton NPS", sources.teton]]
+      },
+      {
+        id: "mormon-row", name: "Mormon Row Historic District", category: "History", town: "Grand Teton National Park",
+        lat: 43.6656, lng: -110.6640, driveMiles: 112, driveMin: 170, priority: 8,
+        tags: ["scenic", "history", "photo", "long"],
+        why: "The famous barn-and-Tetons view, quick to visit if you are already in Jackson or Grand Teton.",
+        tip: "Sunrise is ideal, but that is a brutal start from Island Park. Sunset can still be beautiful.",
+        sources: [["Grand Teton NPS", sources.teton]]
+      },
+      {
+        id: "jackson-square", name: "Jackson Town Square Shopping Loop", category: "Shopping", town: "Jackson, WY",
+        lat: 43.4799, lng: -110.7624, driveMiles: 115, driveMin: 165, priority: 9,
+        tags: ["shopping", "food", "night", "long"],
+        why: "The region's best shopping cluster: galleries, Western goods, jewelry, hats, gifts, MADE, Mountain Dandy, Womenfolk, and photo stops at the antler arches.",
+        tip: "Make this part of a full Jackson day with dinner and rodeo or a famous bar.",
+        sources: [["Vogue guide", sources.vogue]]
+      },
+      {
+        id: "new-west-knifeworks", name: "New West KnifeWorks", category: "Shopping", town: "Jackson, WY",
+        lat: 43.4795, lng: -110.7622, driveMiles: 115, driveMin: 165, priority: 7,
+        tags: ["shopping", "craft", "long"],
+        why: "A memorable high-end knife and kitchen-object stop that feels more special than routine souvenir shopping.",
+        tip: "Good for the person who wants a useful object instead of another T-shirt.",
+        sources: [["Official site", "https://www.newwestknifeworks.com/"]]
+      },
+      {
+        id: "wildlife-art", name: "National Museum of Wildlife Art", category: "Rainy Day", town: "Jackson, WY",
+        lat: 43.5209, lng: -110.7484, driveMiles: 110, driveMin: 160, priority: 8,
+        tags: ["rainy", "art", "wildlife", "long"],
+        why: "A polished indoor stop overlooking the National Elk Refuge, useful if weather disrupts a Jackson/Teton day.",
+        tip: "Pairs cleanly with Jackson shopping and dinner.",
+        sources: [["Official site", "https://www.wildlifeart.org/"]]
+      },
+      {
+        id: "jhmr", name: "Jackson Hole Mountain Resort Summer Activities", category: "Adventure", town: "Teton Village, WY",
+        lat: 43.5876, lng: -110.8279, driveMiles: 108, driveMin: 165, priority: 9,
+        tags: ["adventure", "scenic", "long", "kids"],
+        why: "Tram or gondola views, bike park, Via Ferrata, ropes/climbing style activities, resort food, and full mountain energy.",
+        tip: "This is a strong alternative to a second Yellowstone day if the group wants action.",
+        sources: [["JHMR", sources.jhmr], ["Vogue guide", sources.vogue]]
+      },
+      {
+        id: "mangy-moose", name: "Mangy Moose Saloon", category: "Nightlife", town: "Teton Village, WY",
+        lat: 43.5868, lng: -110.8272, driveMiles: 108, driveMin: 165, priority: 7,
+        tags: ["night", "music", "food", "long"],
+        why: "Famous Teton Village saloon/restaurant with a long-running apres and live-music reputation.",
+        tip: "Check the live music calendar if you are already aiming for Teton Village.",
+        sources: [["Official site", "https://www.mangymoose.com/"], ["Food & Wine", sources.foodWine]]
+      },
+      {
+        id: "jh-rodeo", name: "Jackson Hole Rodeo", category: "Event", town: "Jackson, WY",
+        lat: 43.4740, lng: -110.7691, driveMiles: 116, driveMin: 170, priority: 10,
+        tags: ["date-confirmed", "night", "rodeo", "kids", "long"],
+        why: "The strongest confirmed event in your window: Wednesday, Friday, and Saturday at 8 p.m., gates at 6:30 p.m.",
+        tip: "For your dates, that points to June 17, June 19, and June 20. Buy ahead and combine with Jackson dinner.",
+        sources: [["Jackson Hole Rodeo", sources.jhRodeo]]
+      },
+      {
+        id: "million-dollar", name: "Million Dollar Cowboy Bar", category: "Nightlife", town: "Jackson, WY",
+        lat: 43.4801, lng: -110.7620, driveMiles: 115, driveMin: 165, priority: 9,
+        tags: ["night", "music", "bar", "famous", "long"],
+        why: "Iconic saddle-stool Western bar with dancing, drinks, and a major Jackson identity.",
+        tip: "Most fun after dinner or rodeo. It is famous enough to be worth a quick look even if you do not stay long.",
+        sources: [["Vogue", "https://www.vogue.com/article/cowboy-travel-trend"], ["Official site", "https://milliondollarcowboybar.com/"]]
+      },
+      {
+        id: "silver-dollar", name: "Silver Dollar Bar at The Wort Hotel", category: "Nightlife", town: "Jackson, WY",
+        lat: 43.4801, lng: -110.7628, driveMiles: 115, driveMin: 165, priority: 8,
+        tags: ["night", "bar", "history", "long"],
+        why: "Historic Jackson bar famous for thousands of silver dollars embedded in the bar top.",
+        tip: "A better fit than Cowboy Bar if you want a historic hotel lounge feel.",
+        sources: [["The Wort Hotel", "https://www.worthotel.com/dining/silver-dollar-bar"]]
+      },
+      {
+        id: "noras", name: "Nora's Fish Creek Inn", category: "Food", town: "Wilson, WY",
+        lat: 43.5003, lng: -110.8763, driveMiles: 108, driveMin: 160, priority: 10,
+        tags: ["food", "famous", "breakfast", "long"],
+        why: "A James Beard America's Classic and Diners, Drive-Ins and Dives stop. Breakfast is the move.",
+        tip: "Best before a Jackson/Teton day. It is not convenient as a standalone from Island Park.",
+        sources: [["James Beard / history", sources.nora], ["Vogue", sources.vogue]]
+      },
+      {
+        id: "pinky-gs", name: "Pinky G's Pizzeria", category: "Food", town: "Jackson, WY",
+        lat: 43.4794, lng: -110.7619, driveMiles: 115, driveMin: 165, priority: 8,
+        tags: ["food", "famous", "casual", "night", "long"],
+        why: "A Diners, Drive-Ins and Dives Jackson stop and useful late-night casual option.",
+        tip: "Good after rodeo or bars when nobody wants a formal meal.",
+        sources: [["DDD episode list", sources.ddd], ["Vogue", "https://www.vogue.com/article/jackson-hole-food-guide-best-restaurants"]]
+      },
+      {
+        id: "sidewinders", name: "Sidewinders American Grill", category: "Food", town: "Jackson, WY",
+        lat: 43.4724, lng: -110.7892, driveMiles: 116, driveMin: 170, priority: 7,
+        tags: ["food", "famous", "kids", "long"],
+        why: "Another Diners, Drive-Ins and Dives Jackson pick, with a big crowd-friendly menu.",
+        tip: "Useful for groups because it avoids the one-cuisine problem.",
+        sources: [["DDD episode list", sources.ddd]]
+      },
+      {
+        id: "picas", name: "Pica's Mexican Taqueria", category: "Food", town: "Jackson, WY",
+        lat: 43.4720, lng: -110.7855, driveMiles: 116, driveMin: 170, priority: 7,
+        tags: ["food", "famous", "casual", "long"],
+        why: "Diners, Drive-Ins and Dives-listed Jackson Mexican option for a casual lunch or dinner.",
+        tip: "Good if the group wants something less heavy than steakhouse food.",
+        sources: [["DDD episode list", sources.ddd]]
+      },
+      {
+        id: "persephone", name: "Persephone Bakery", category: "Food", town: "Jackson, WY",
+        lat: 43.4804, lng: -110.7635, driveMiles: 115, driveMin: 165, priority: 9,
+        tags: ["food", "breakfast", "coffee", "shopping", "long"],
+        why: "The famous Jackson bakery/coffee stop. Vogue highlights it as a must-do, with pastry recognition.",
+        tip: "Start a Jackson shopping day here before the square gets crowded.",
+        sources: [["Vogue guide", sources.vogue]]
+      },
+      {
+        id: "bin22", name: "Bin22", category: "Food", town: "Jackson, WY",
+        lat: 43.4786, lng: -110.7648, driveMiles: 115, driveMin: 165, priority: 9,
+        tags: ["food", "date", "wine", "shopping", "long"],
+        why: "Tapas, wine bar, and bottle shop in one. Frequently recommended as a local-feeling food/drink stop.",
+        tip: "Best for adults or a date-style dinner, not the fastest family option.",
+        sources: [["Vogue food guide", "https://www.vogue.com/article/jackson-hole-food-guide-best-restaurants"], ["Food & Wine", sources.foodWine]]
+      },
+      {
+        id: "snake-river-grill", name: "Snake River Grill", category: "Food", town: "Jackson, WY",
+        lat: 43.4798, lng: -110.7617, driveMiles: 115, driveMin: 165, priority: 8,
+        tags: ["food", "date", "famous", "long"],
+        why: "One of Jackson's classic nicer dinner reservations and a media-frequent recommendation.",
+        tip: "Reserve if you want this. Do not expect to walk in casually on a summer night.",
+        sources: [["Vogue food guide", "https://www.vogue.com/article/jackson-hole-food-guide-best-restaurants"], ["Food & Wine", sources.foodWine]]
+      },
+      {
+        id: "grand-targhee", name: "Grand Targhee Resort", category: "Adventure", town: "Alta, WY",
+        lat: 43.7874, lng: -110.9583, driveMiles: 75, driveMin: 115, priority: 8,
+        tags: ["adventure", "scenic", "bike", "kids"],
+        why: "West-side Teton resort with scenic lift rides, mountain biking, hiking, and a lower-key feel than Jackson.",
+        tip: "Good Teton mountain day without crossing all the way into Jackson first.",
+        sources: [["Grand Targhee", "https://www.grandtarghee.com/"]]
+      },
+      {
+        id: "spud-drive-in", name: "Spud Drive-In Theater", category: "Nightlife", town: "Driggs, ID",
+        lat: 43.7325, lng: -111.0911, driveMiles: 67, driveMin: 95, priority: 8,
+        tags: ["night", "movie", "kids", "quirky"],
+        why: "Classic drive-in with the famous giant potato truck sign. A fun, low-pressure night if something is showing.",
+        tip: "Check current showtimes before driving. Pair with Victor/Driggs dinner or Grand Targhee.",
+        sources: [["Official site", "https://spuddrivein.com/"]]
+      },
+      {
+        id: "victor-emporium", name: "Victor Emporium Huckleberry Milkshake", category: "Food", town: "Victor, ID",
+        lat: 43.6027, lng: -111.1118, driveMiles: 80, driveMin: 105, priority: 7,
+        tags: ["food", "shopping", "quirky", "kids"],
+        why: "A classic Teton Valley stop for huckleberry milkshakes and small-town browsing.",
+        tip: "Easy add-on if you are going to Grand Targhee, Driggs, or Jackson via Teton Pass.",
+        sources: [["Teton Valley guide", "https://visittetonvalley.com/"]]
+      },
+      {
+        id: "music-on-main", name: "Music on Main", category: "Event", town: "Victor, ID",
+        lat: 43.6035, lng: -111.1114, driveMiles: 80, driveMin: 105, priority: 7,
+        tags: ["night", "music", "event", "verify"],
+        why: "Teton Valley's summer outdoor concert series is often a strong local-night option when dates line up.",
+        tip: "Verify the 2026 lineup and date before committing; Thursday, June 18 is the date to check first.",
+        sources: [["Teton Valley Foundation", "https://www.tetonvalleyfoundation.org/music-on-main"]]
+      },
+      {
+        id: "bear-world", name: "Yellowstone Bear World", category: "Adventure", town: "Rexburg, ID",
+        lat: 43.7834, lng: -111.8122, driveMiles: 64, driveMin: 75, priority: 8,
+        tags: ["kids", "wildlife", "rainy", "easy"],
+        why: "Drive-through wildlife park with bears and other regional animals. Easier logistics than a long Yellowstone wildlife hunt.",
+        tip: "Go earlier in the day for more active animals and cooler temperatures.",
+        sources: [["Official site", sources.bearWorld]]
+      },
+      {
+        id: "heise", name: "Heise Hot Springs", category: "Adventure", town: "Ririe, ID",
+        lat: 43.6237, lng: -111.6659, driveMiles: 80, driveMin: 100, priority: 7,
+        tags: ["kids", "water", "rainy", "adventure"],
+        why: "Hot pools, swimming, zipline/adventure options, and casual food near the Snake River corridor.",
+        tip: "A good non-park day if the group wants water and activity instead of sightseeing.",
+        sources: [["Official site", "https://heisehotsprings.net/"]]
+      },
+      {
+        id: "museum-idaho", name: "Museum of Idaho", category: "Rainy Day", town: "Idaho Falls, ID",
+        lat: 43.4917, lng: -112.0390, driveMiles: 88, driveMin: 100, priority: 6,
+        tags: ["rainy", "museum", "kids"],
+        why: "A practical indoor backup if you head south toward Idaho Falls or need a weather-safe day.",
+        tip: "Check current exhibits before making it the main plan.",
+        sources: [["Official site", "https://museumofidaho.org/"]]
+      },
+      {
+        id: "idaho-falls-riverwalk", name: "Idaho Falls River Walk", category: "Nature", town: "Idaho Falls, ID",
+        lat: 43.4970, lng: -112.0457, driveMiles: 88, driveMin: 100, priority: 6,
+        tags: ["walk", "food", "easy"],
+        why: "A pleasant waterfall/river path with restaurants nearby if you are already going south.",
+        tip: "More of a leg-stretch and meal stop than a reason to drive from Island Park by itself.",
+        sources: [["Visit Idaho Falls", "https://www.visitidahofalls.com/"]]
+      },
+      {
+        id: "craters", name: "Craters of the Moon National Monument", category: "Nature", town: "Arco, ID",
+        lat: 43.4616, lng: -113.5627, driveMiles: 150, driveMin: 165, priority: 8,
+        tags: ["long", "geology", "unique", "hike"],
+        why: "A completely different landscape from Yellowstone: lava fields, cones, caves, and stark volcanic terrain.",
+        tip: "This is a full-day detour. Bring sun protection and check cave requirements.",
+        sources: [["NPS", sources.craters]]
+      },
+      {
+        id: "virginia-city", name: "Virginia City + Nevada City", category: "History", town: "Virginia City, MT",
+        lat: 45.2947, lng: -111.9461, driveMiles: 95, driveMin: 125, priority: 8,
+        tags: ["history", "shopping", "long", "quirky"],
+        why: "Preserved Old West towns with shops, saloons, museums, train rides, and staged frontier atmosphere.",
+        tip: "Best if you want a themed day outside the national parks.",
+        sources: [["Official site", sources.virginia]]
+      },
+      {
+        id: "bale-of-hay", name: "Bale of Hay Saloon", category: "Nightlife", town: "Virginia City, MT",
+        lat: 45.2947, lng: -111.9462, driveMiles: 95, driveMin: 125, priority: 6,
+        tags: ["night", "bar", "history", "long"],
+        why: "Historic Virginia City saloon energy, best as part of the Virginia City/Nevada City day trip.",
+        tip: "Do not make this a late-night standalone unless you are comfortable with the rural drive back.",
+        sources: [["Virginia City", sources.virginia]]
+      }
+    ];
+
+    const categoryOrder = ["All", "Yellowstone", "Nature", "Adventure", "Food", "Shopping", "Nightlife", "Event", "Rainy Day", "History"];
+    const quickFilters = [
+      { key: "close", label: "Close" },
+      { key: "date-confirmed", label: "Date-confirmed" },
+      { key: "food", label: "Food" },
+      { key: "night", label: "Night" },
+      { key: "kids", label: "Kids" },
+      { key: "rainy", label: "Rainy day" },
+      { key: "long", label: "Big day" }
+    ];
+
+    const state = {
+      category: "all",
+      query: "",
+      quick: null,
+      sort: "distance",
+      selectedId: null
+    };
+
+    let map;
+    let markers = new Map();
+    let baseMarker;
+
+    const categoryColors = {
+      Yellowstone: "#245d7a",
+      Nature: "#2f6f5e",
+      Adventure: "#5d4f8f",
+      Food: "#9b3f35",
+      Shopping: "#b9852d",
+      Nightlife: "#245d7a",
+      Event: "#245d7a",
+      "Rainy Day": "#607079",
+      History: "#6d5847"
+    };
+
+    function categoryClass(category) {
+      return category.toLowerCase().replace(/\s+/g, "-");
+    }
+
+    function destinationUrl(item) {
+      return `https://www.google.com/maps/dir/?api=1&origin=Island%20Park%2C%20ID&destination=${item.lat},${item.lng}`;
+    }
+
+    function websiteUrl(item) {
+      return attractionLinks[item.id] || item.sources?.[0]?.[1] || destinationUrl(item);
+    }
+
+    function primaryLinkLabel(item) {
+      const url = websiteUrl(item);
+      return /wikipedia|Diners%2C_Drive-Ins|foodandwine|vogue|chamber|visittetonvalley|destinationyellowstone|visitidaho|nps\.gov|parksandrecreation|fs\.usda/.test(url) ? "Info" : "Website";
+    }
+
+    function sourceLinks(item) {
+      const primary = websiteUrl(item);
+      return item.sources
+        .filter(([, href]) => href !== primary)
+        .map(([label, href]) => `<a class="linkbtn" href="${href}" target="_blank" rel="noreferrer"><i data-lucide="external-link"></i>${label}</a>`)
+        .join("");
+    }
+
+    function itemMatches(item) {
+      const haystack = [
+        item.name, item.category, item.town, item.why, item.tip, ...(item.tags || [])
+      ].join(" ").toLowerCase();
+
+      if (state.category !== "all" && item.category !== state.category) return false;
+      if (state.quick && !(item.tags || []).includes(state.quick)) return false;
+      if (state.query && !haystack.includes(state.query.toLowerCase())) return false;
+      return true;
+    }
+
+    function sortedItems(items) {
+      const sorted = [...items];
+      if (state.sort === "rating") sorted.sort((a, b) => b.priority - a.priority || a.driveMiles - b.driveMiles);
+      if (state.sort === "time") sorted.sort((a, b) => a.driveMin - b.driveMin || b.priority - a.priority);
+      if (state.sort === "distance") sorted.sort((a, b) => a.driveMiles - b.driveMiles || b.priority - a.priority);
+      return sorted;
+    }
+
+    function renderControls() {
+      const categorySelect = document.getElementById("categorySelect");
+      const categories = categoryOrder.filter(cat => cat === "All" || options.some(item => item.category === cat));
+      categorySelect.innerHTML = categories.map(cat => `<option value="${cat === "All" ? "all" : cat}">${cat === "All" ? "All categories" : cat}</option>`).join("");
+      categorySelect.value = state.category;
+
+      const chips = document.getElementById("chips");
+      chips.innerHTML = quickFilters.map(filter => `
+        <button class="chip ${state.quick === filter.key ? "active" : ""}" data-chip="${filter.key}" type="button">
+          <i data-lucide="${filter.key === "food" ? "utensils" : filter.key === "night" ? "music" : filter.key === "rainy" ? "cloud-rain" : filter.key === "kids" ? "smile" : filter.key === "long" ? "route" : "map-pin"}"></i>
+          ${filter.label}
+        </button>
+      `).join("");
+
+      chips.querySelectorAll("[data-chip]").forEach(button => {
+        button.addEventListener("click", () => {
+          const key = button.getAttribute("data-chip");
+          state.quick = state.quick === key ? null : key;
+          render();
+        });
+      });
+    }
+
+    function renderCategoryPane() {
+      const pane = document.getElementById("categoryPane");
+      const categories = categoryOrder.filter(cat => cat !== "All" && options.some(item => item.category === cat));
+      pane.innerHTML = categories.map(category => {
+        const items = sortedItems(options.filter(item => item.category === category));
+        const closeCount = items.filter(item => item.driveMiles <= 35).length;
+        const preview = items.slice(0, 6).map(item => `<li>${item.name}</li>`).join("");
+        const color = categoryColors[category] || "#2f6f5e";
+        return `
+          <article class="category-card ${state.category === category ? "active" : ""}">
+            <button type="button" data-category-card="${category}" aria-label="Show ${category} places">
+              <div class="category-head">
+                <h2><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:8px"></span>${category}</h2>
+                <span class="category-count">${items.length} places</span>
+              </div>
+              <p>${closeCount ? `${closeCount} close option${closeCount === 1 ? "" : "s"} within about 35 miles. ` : ""}Select to show this category in the list pane.</p>
+              <ul class="category-items">${preview}</ul>
+            </button>
+          </article>
+        `;
+      }).join("");
+
+      pane.querySelectorAll("[data-category-card]").forEach(button => {
+        button.addEventListener("click", () => {
+          state.category = button.getAttribute("data-category-card");
+          state.quick = null;
+          render();
+        });
+      });
+    }
+
+    function renderList(items) {
+      const list = document.getElementById("list");
+      if (!items.length) {
+        list.innerHTML = `<div class="empty">No matches. Clear a filter or try a broader search.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <article class="card ${state.selectedId === item.id ? "active" : ""}" data-id="${item.id}" tabindex="0" aria-label="${item.name}">
+          <div class="card-top">
+            <h2>${item.name}</h2>
+            <span class="badge ${categoryClass(item.category)}">${item.category}</span>
+          </div>
+          <div class="meta">
+            <span><i data-lucide="map-pin"></i>${item.town}</span>
+            <span><i data-lucide="car"></i>${item.driveMiles} mi</span>
+            <span><i data-lucide="clock"></i>${Math.floor(item.driveMin / 60) ? Math.floor(item.driveMin / 60) + "h " : ""}${item.driveMin % 60}m</span>
+          </div>
+          <p class="why">${item.why}</p>
+          <p class="tip">${item.tip}</p>
+          <div class="links">
+            <a class="linkbtn website" href="${websiteUrl(item)}" target="_blank" rel="noreferrer"><i data-lucide="external-link"></i>${primaryLinkLabel(item)}</a>
+            <a class="linkbtn" href="${destinationUrl(item)}" target="_blank" rel="noreferrer"><i data-lucide="navigation"></i>Directions</a>
+            ${sourceLinks(item)}
+          </div>
+        </article>
+      `).join("");
+
+      list.querySelectorAll(".card").forEach(card => {
+        const activate = () => selectItem(card.getAttribute("data-id"), true);
+        card.addEventListener("click", event => {
+          if (event.target.closest("a")) return;
+          activate();
+        });
+        card.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            activate();
+          }
+        });
+      });
+    }
+
+    function markerIcon(category) {
+      const color = categoryColors[category] || "#2f6f5e";
+      return L.divIcon({
+        className: "trip-marker",
+        html: `<span style="display:block;width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.35)"></span>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+    }
+
+    function initMap() {
+      map = L.map("map", { scrollWheelZoom: true }).setView([44.25, -111.15], 7);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      baseMarker = L.marker([BASE.lat, BASE.lng], {
+        icon: L.divIcon({
+          className: "base-marker",
+          html: `<span style="display:block;width:24px;height:24px;border-radius:50%;background:#1d2428;border:4px solid #fff;box-shadow:0 3px 16px rgba(0,0,0,.4)"></span>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        })
+      }).bindPopup("<strong>Island Park, ID</strong><br>Approximate trip base").addTo(map);
+    }
+
+    function renderMarkers(items) {
+      markers.forEach(marker => map.removeLayer(marker));
+      markers.clear();
+
+      items.forEach(item => {
+        const marker = L.marker([item.lat, item.lng], { icon: markerIcon(item.category) })
+          .bindPopup(`<strong>${item.name}</strong><br>${item.driveMiles} mi / about ${item.driveMin} min<br>${item.category}`)
+          .addTo(map);
+        marker.on("click", () => selectItem(item.id, false));
+        markers.set(item.id, marker);
+      });
+
+      const bounds = L.latLngBounds([[BASE.lat, BASE.lng], ...items.map(item => [item.lat, item.lng])]);
+      if (items.length) map.fitBounds(bounds, { padding: [36, 36] });
+    }
+
+    function selectItem(id, pan) {
+      const item = options.find(entry => entry.id === id);
+      if (!item) return;
+      state.selectedId = id;
+      document.getElementById("selectedTitle").textContent = item.name;
+      document.getElementById("selectedText").textContent = `${item.category} in ${item.town}. About ${item.driveMiles} miles / ${item.driveMin} minutes from Island Park. ${item.why}`;
+      document.getElementById("directionsBtn").href = destinationUrl(item);
+
+      if (markers.has(id)) {
+        markers.get(id).openPopup();
+        if (pan) map.setView([item.lat, item.lng], Math.max(map.getZoom(), 9), { animate: true });
+      }
+
+      document.querySelectorAll(".card").forEach(card => {
+        card.classList.toggle("active", card.getAttribute("data-id") === id);
+      });
+    }
+
+    function render() {
+      const visible = sortedItems(options.filter(itemMatches));
+      document.getElementById("totalCount").textContent = options.length;
+      document.getElementById("shownCount").textContent = visible.length;
+      document.getElementById("resultsTitle").textContent = state.category === "all" ? "All options" : state.category;
+      document.getElementById("resultsText").textContent = state.category === "all"
+        ? "Select a category on the left to see just those attractions here and on the map."
+        : `${visible.length} ${visible.length === 1 ? "option" : "options"} in ${state.category}. The map is filtered to match this list.`;
+      renderList(visible);
+      if (map) renderMarkers(visible);
+      renderControls();
+      renderCategoryPane();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", event => {
+      state.query = event.target.value.trim();
+      render();
+    });
+
+    document.getElementById("categorySelect").addEventListener("change", event => {
+      state.category = event.target.value;
+      render();
+    });
+
+    document.getElementById("sortSelect").addEventListener("change", event => {
+      state.sort = event.target.value;
+      render();
+    });
+
+    document.getElementById("clearCategoryBtn").addEventListener("click", () => {
+      state.category = "all";
+      state.quick = null;
+      render();
+    });
+
+    renderControls();
+    initMap();
+    render();
+  </script>
+</body>
+</html>
